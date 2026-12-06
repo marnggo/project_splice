@@ -1,0 +1,32 @@
+# dotfiles and dotfolders (.claude, .impeccable, .next, .env, ...)
+.*
+!.gitignore
+!.gitattributes
+!.env.example
+
+# dependencies
+/node_modules
+
+# build output
+/out/
+/build
+/coverage
+
+# generated
+*.tsbuildinfo
+next-env.d.ts
+
+# logs
+*.log
+
+# env files
+.env*
+!.env.example
+
+# OS
+Thumbs.db
+.DS_Store
+
+# ICM build workflow (internal scaffolding, not part of the product)
+/icm/
+/CLAUDE.md

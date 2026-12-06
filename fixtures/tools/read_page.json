@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "keywords": ["pricing", "plans", "price"],
+      "result": "Pricing page. Three tiers: Starter $49/mo, Team $199/mo (most popular), Enterprise custom. Annual billing saves 20%. Free 14-day trial, no card required. FAQ: 'Can I change plans anytime?' Yes, prorated."
+    },
+    {
+      "keywords": ["about", "company", "mission", "team"],
+      "result": "About us. Founded 2021, 140 employees, Series B. Mission: 'make the boring parts of work disappear'. 2,300 customers in 38 countries. Leadership previously at two well-known developer-tool companies."
+    },
+    {
+      "keywords": ["docs", "documentation", "rfc", "spec", "proposal", "migration"],
+      "result": "Technical proposal. Summary: replace legacy endpoints with a versioned v3 surface. Changes: cursor pagination, required idempotency keys on writes, narrower OAuth scopes, integer minor-unit money fields. Timeline: legacy read-only at T+60d, removed at T+120d. Open question: event/webhook payload versioning."
+    },
+    {
+      "keywords": ["brief", "launch", "plan", "roadmap"],
+      "result": "Internal brief. ICP: teams of 5–40 at companies with $20M–$250M revenue. Value prop backed by beta median results. Beta: 9 customers, 4 agreed to case studies. Open decision: pricing model. Sales capacity: 3 AEs, 1 SE."
+    },
+    {
+      "keywords": ["case study", "customer", "testimonial", "story"],
+      "result": "Customer story. A 220-person logistics company cut weekly reporting time from 6 hours to 40 minutes. Quote from the VP Ops: 'We stopped arguing about whose spreadsheet was right.' Rollout took 9 days."
+    },
+    {
+      "keywords": ["impact", "sustainability", "packaging", "carbon"],
+      "result": "Our impact. 100% recyclable or compostable packaging. Carbon-neutral delivery via offsets. B-Corp certified 2024. 62% of ingredients sourced within 300 miles. Compostable cold packs planned for 2027."
+    }
+  ],
+  "fallback": "Page content (simulated). The page presents the product's core promise in its hero, three supporting feature blocks, two customer logos, and a 'Book a demo' call to action. Pricing is not shown publicly. A footer FAQ addresses security (SOC 2 Type II), integrations, and onboarding time (typically 2–3 weeks).\n\nNote: this is a simulated page read for a demo environment."
+}

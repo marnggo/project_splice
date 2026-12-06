@@ -1,0 +1,85 @@
+{
+  "id": "gtm-launch",
+  "goal": "Go-to-market launch checklist (Ledgerline: AI expense reconciliation for mid-market finance teams, launching in 6 weeks)",
+  "plan": {
+    "usage": { "inputTokens": 446, "outputTokens": 371 },
+    "steps": [
+      {
+        "id": "gtm-1",
+        "title": "Benchmark B2B SaaS launch timelines",
+        "tool": "web_search",
+        "rationale": "Calibrate what fits in six weeks before committing to a checklist.",
+        "toolCall": {
+          "query": "B2B SaaS launch checklist 6 weeks timeline benchmarks",
+          "result": "[1] SaaS launch playbook: typical Tier-1 launch prep 8–12 weeks; 6 weeks feasible if pricing and positioning locked by week 1.\n[2] Survey of 300 B2B launches: launches with 5+ referenceable beta customers saw 2.3× more qualified pipeline in first 30 days.\n[3] PMM blog: 'the most common launch slip is sales enablement, not product.'"
+        },
+        "toolMs": 900,
+        "output": "**Six weeks works, but only with three things locked in week 1.**\n\nBenchmarks put a full Tier-1 launch at 8–12 weeks. Six is feasible when:\n1. **Pricing and packaging are final by end of week 1.** Everything downstream (page, deck, calculator, contracts) depends on them.\n2. **Positioning is final by end of week 1**, so copy isn't rewritten in week 5.\n3. **Reference customers are signed up early.** Launches with 5+ referenceable betas generated **2.3× more qualified pipeline** in their first 30 days. That's the single biggest lever in the data.\n\nThe usual slip is **sales enablement, not product**. Plan it as its own workstream with a week-4 deadline, not as a week-6 afterthought.\n\nWorking assumption for the checklist: a Tier-1 launch, week 0 = today, launch day = end of week 6.",
+        "usage": { "inputTokens": 1150, "outputTokens": 206 }
+      },
+      {
+        "id": "gtm-2",
+        "title": "Review the internal Ledgerline launch brief",
+        "tool": "read_page",
+        "rationale": "Ground the plan in the actual ICP, pricing status and beta pipeline.",
+        "toolCall": {
+          "query": "notion.example/ledgerline/launch-brief",
+          "result": "Ledgerline launch brief. ICP: finance teams of 5–40 at companies with $20M–$250M revenue, on NetSuite or Sage Intacct. Value prop: closes month-end reconciliation 4 days faster (beta median). Beta: 9 customers, 4 have agreed to case studies. Pricing: 'per-entity' vs 'per-seat' still undecided. Sales: 3 AEs, 1 SE. Integrations: NetSuite GA, Sage Intacct beta."
+        },
+        "toolMs": 1060,
+        "output": "**The brief is strong on proof and has one blocking gap: pricing.**\n\nStrengths:\n- **A clear, measurable value prop**: month-end close 4 days faster (beta median). That's a headline, not just a feature.\n- **Proof is close:** 4 of 9 betas agreed to case studies. One more gets past the 5-reference threshold.\n- **A tight ICP**: finance teams of 5–40 at $20M–$250M companies on NetSuite or Sage Intacct.\n\nGaps:\n- 🔴 **Per-entity vs. per-seat is undecided.** It blocks the pricing page, the ROI calculator, the order forms and AE comp. It needs a decision this week.\n- 🟠 **Sage Intacct is still beta.** Either launch NetSuite-first with Intacct as \"early access\", or slip. Don't market both as GA.\n- 🟠 **3 AEs and 1 SE is thin** for a Tier-1 launch. Enablement has to make them self-sufficient on discovery and demo by week 4.",
+        "usage": { "inputTokens": 1370, "outputTokens": 228 }
+      },
+      {
+        "id": "gtm-3",
+        "title": "Identify launch channels finance buyers trust",
+        "tool": "web_search",
+        "rationale": "Controllers and CFOs ignore generic SaaS channels; find where they actually listen.",
+        "toolCall": {
+          "query": "where finance controllers CFOs discover software communities newsletters",
+          "result": "[1] Buyer survey (finance leaders): top discovery sources: peer recommendation 61%, ERP partner marketplace 44%, finance-specific newsletters 38%, analyst content 22%, LinkedIn 19%.\n[2] NetSuite partner marketplace listing guide: review takes 3–4 weeks.\n[3] Finance community: monthly 'close tools' roundtable, 4k members."
+        },
+        "toolMs": 980,
+        "output": "**Finance buyers discover tools through peers and their ERP, not ads.**\n\nRanked by reach and trust:\n1. **Peer recommendation (61%).** Turn the 4–5 case-study customers into speakers: a launch-week webinar plus quotes in every asset.\n2. **The NetSuite partner marketplace (44%).** The listing review takes **3–4 weeks**, so submit by end of week 2 or it misses launch.\n3. **Finance newsletters (38%).** Sponsor 2 issues timed to launch week, leading with the \"4 days faster close\" number.\n4. **Finance community roundtable (4k members).** Offer a beta customer to present a real close-process teardown. Not a pitch.\n5. **LinkedIn (19%).** Useful for founder and customer posts only. Don't put paid budget here first.\n\nWhat's missing on purpose: broad paid search and Product Hunt. Mid-market finance doesn't buy there.",
+        "usage": { "inputTokens": 1580, "outputTokens": 224 }
+      },
+      {
+        "id": "gtm-4",
+        "title": "Define launch workstreams and owners",
+        "tool": "synthesize",
+        "rationale": "Every checklist item needs exactly one owner, or the six-week clock slips.",
+        "toolCall": null,
+        "toolMs": 0,
+        "output": "**Five workstreams, each with one owner.**\n\n| Workstream | Owner | Done means |\n|---|---|---|\n| Pricing & packaging | CEO + Head of Finance | Model chosen, price book signed off (wk 1) |\n| Positioning & messaging | PMM | Messaging doc + 3 headline variants tested (wk 1–2) |\n| Proof | PMM + CS | 5 case studies, 2 webinar speakers confirmed (wk 4) |\n| Channels | Marketing lead | Marketplace listing live, 2 newsletter slots booked (wk 5) |\n| Sales enablement | Sales lead + SE | Every AE passes a mock discovery + demo certification (wk 4) |\n\nOne cross-cutting role is the **launch captain** (PMM). They run a 20-minute Monday stand-up, own the red/amber/green tracker, and make the go/no-go call in week 5.\n\nThe go/no-go criteria are set **now**, not in week 5: pricing live, 5 references, NetSuite listing approved, every AE certified.",
+        "usage": { "inputTokens": 2120, "outputTokens": 219 }
+      },
+      {
+        "id": "gtm-5",
+        "title": "Read the pricing page draft",
+        "tool": "read_page",
+        "rationale": "Check whether the draft can survive the per-entity vs per-seat decision either way.",
+        "toolCall": {
+          "query": "figma.example/ledgerline/pricing-v3",
+          "result": "Pricing page draft v3. Three tiers: Starter $900/mo (1 entity), Growth $2,400/mo (up to 5 entities), Enterprise custom. ROI calculator: inputs = entities, monthly transactions, hours spent on close. Footnote: 'per-seat pricing alternative TBD'. CTA: 'Book a demo'."
+        },
+        "toolMs": 1010,
+        "output": "**The draft already assumes per-entity pricing, so decide in its favor.**\n\nThe evidence is in the design itself:\n- The tiers are defined by **entity count** (1 / 5 / custom).\n- The ROI calculator's inputs are **entities and transactions**, not seats.\n- Per-seat would penalize exactly the behavior Ledgerline wants (more of the finance team using it).\n\nRecommendation: **go per-entity**, delete the \"per-seat TBD\" footnote, and add a fair-use transaction cap per tier to protect margin.\n\nTwo page fixes before launch:\n1. Put the **\"4 days faster close\"** proof above the tiers, with a customer logo strip.\n2. Add a secondary CTA, **\"See a 3-minute close demo\"**. Finance buyers want to self-qualify before booking a call.",
+        "usage": { "inputTokens": 1690, "outputTokens": 208 }
+      },
+      {
+        "id": "gtm-6",
+        "title": "Sequence the six-week checklist",
+        "tool": "synthesize",
+        "rationale": "Order the work around the two long poles: pricing (week 1) and marketplace review (3–4 weeks).",
+        "toolCall": null,
+        "toolMs": 0,
+        "output": "**The critical path runs through pricing, then the marketplace review, then enablement.**\n\n- **Week 1:** lock per-entity pricing, lock positioning, ask beta #5 for a case study.\n- **Week 2:** submit the NetSuite marketplace listing (the 3–4 week long pole), draft case studies, book the newsletter slots.\n- **Week 3:** build the ROI calculator and demo video, ship the enablement kit v1.\n- **Week 4:** certify every AE (mock discovery + demo), publish case studies internally, confirm webinar speakers.\n- **Week 5:** go/no-go review against the pre-agreed criteria, do the press and analyst briefings, final page QA.\n- **Week 6:** launch Tuesday: page live, newsletter issue 1, customer webinar Thursday, community teardown.\n\nOne buffer is built in: the marketplace listing has a week of slack if it's submitted on time. Nothing else does, so **pricing slipping past week 1 slips launch day**.",
+        "usage": { "inputTokens": 2390, "outputTokens": 222 }
+      }
+    ]
+  },
+  "synthesis": {
+    "output": "# Ledgerline: 6-week go-to-market launch checklist\n\n**Launch type:** Tier-1, NetSuite-first (Sage Intacct as early access)\n**Headline:** *Close the month 4 days faster.* (beta median, 9 customers)\n**Critical path:** pricing (wk 1) → marketplace review (wk 2–5) → AE certification (wk 4)\n\n## Week 1: lock the foundations\n- [ ] Decide **per-entity pricing** (Starter $900 / Growth $2,400 / Enterprise) with fair-use caps · *CEO*\n- [ ] Final messaging doc + 3 headline variants · *PMM*\n- [ ] Ask beta customer #5 for a case study (to reach 5 references) · *CS*\n- [ ] Agree the go/no-go criteria in writing · *Launch captain*\n\n## Week 2: start the long poles\n- [ ] **Submit the NetSuite marketplace listing** (3–4 week review) · *Marketing*\n- [ ] Draft 5 case studies · *PMM + CS*\n- [ ] Book 2 finance-newsletter sponsorships for launch week · *Marketing*\n- [ ] Pitch a close-process teardown to the 4k-member finance roundtable · *PMM*\n\n## Week 3: build the assets\n- [ ] ROI calculator (entities, transactions, close hours) · *Growth eng*\n- [ ] 3-minute close demo video · *PMM + SE*\n- [ ] Enablement kit v1: discovery guide, objection handling, demo script · *Sales lead*\n\n## Week 4: make sales self-sufficient\n- [ ] **Certify every AE** on mock discovery and demo · *Sales lead + SE*\n- [ ] Case studies approved by customers · *CS*\n- [ ] Confirm 2 customer speakers for the launch webinar · *PMM*\n\n## Week 5: go/no-go\n- [ ] Review against criteria: pricing live · 5 references · listing approved · AEs certified · *Launch captain*\n- [ ] Analyst and press briefings under embargo · *PMM*\n- [ ] Pricing page QA: proof above tiers, demo-video CTA · *Design*\n\n## Week 6: launch\n- [ ] **Tue:** page live, marketplace listing live, newsletter issue 1, founder + customer LinkedIn posts\n- [ ] **Thu:** customer webinar (\"How we closed 4 days faster\")\n- [ ] **Fri:** pipeline review: qualified opportunities vs. a 30-day target of 40\n\n## Top risks\n| Risk | Trigger | Response |\n|---|---|---|\n| Pricing slips | Not signed by end of wk 1 | Launch day moves one-for-one. Escalate on day 5 |\n| Marketplace review runs long | Not approved by wk 5 | Launch with a direct listing link; marketplace follows |\n| Thin sales team | AE fails certification | SE joins every first call for 30 days |\n| Intacct confusion | Prospects assume GA | \"Early access\" label everywhere, with a waitlist form |",
+    "usage": { "inputTokens": 3390, "outputTokens": 694 }
+  }
+}

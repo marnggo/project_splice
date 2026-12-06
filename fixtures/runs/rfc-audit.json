@@ -1,0 +1,85 @@
+{
+  "id": "rfc-audit",
+  "goal": "Technical RFC audit for an API migration (RFC-0142: Orders API v2 → v3)",
+  "plan": {
+    "usage": { "inputTokens": 451, "outputTokens": 407 },
+    "steps": [
+      {
+        "id": "rfc-1",
+        "title": "Read the RFC-0142 migration proposal",
+        "tool": "read_page",
+        "rationale": "Establish exactly what changes between v2 and v3 before judging risk.",
+        "toolCall": {
+          "query": "docs.internal.example/rfcs/0142-orders-v3",
+          "result": "RFC-0142 Orders API v3. §2 Pagination: offset/limit replaced by opaque cursors; max page 100 (was 500). §3 Idempotency: POST /orders requires Idempotency-Key header; keys retained 24h. §4 Auth: scope orders:write split into orders:create and orders:cancel. §5 Money: amounts move from float dollars to integer minor units + currency. §6 Timeline: v2 read-only at T+60d, v2 removed at T+120d. §7 Open question: webhook payload versioning TBD."
+        },
+        "toolMs": 1080,
+        "output": "**RFC-0142 makes five changes. Four of them break existing clients.**\n\n| § | Change | Breaking? | Blast radius |\n|---|---|---|---|\n| 2 | Offset → opaque cursor; max page 500 → 100 | **Yes** | Every list consumer, batch exports |\n| 3 | `Idempotency-Key` required on `POST /orders` | **Yes** | All order creators |\n| 4 | `orders:write` → `orders:create` + `orders:cancel` | **Yes** | Every OAuth client, token refresh flows |\n| 5 | Float dollars → integer minor units + `currency` | **Yes (silently)** | Anything doing arithmetic on `amount` |\n| 6 | v2 read-only T+60d, removed T+120d | n/a | Schedule |\n\n§5 is the most dangerous: a client that ignores the type change will read `1999` as $1,999.00 instead of $19.99. That isn't a crash, it's a **wrong number in production**.\n\n§7 leaves webhook payload versioning \"TBD\". Webhooks also carry `amount`, so §5 isn't finished until §7 is answered.",
+        "usage": { "inputTokens": 1290, "outputTokens": 262 }
+      },
+      {
+        "id": "rfc-2",
+        "title": "Check idempotency-key retry semantics against current practice",
+        "tool": "web_search",
+        "rationale": "§3's 24h key retention and conflict behavior need to match what client libraries expect.",
+        "toolCall": {
+          "query": "Idempotency-Key header IETF httpapi draft retry semantics retention",
+          "result": "[1] IETF httpapi working group draft 'The Idempotency-Key HTTP Header Field': server SHOULD return 409 for concurrent requests with same key, 422 when key reused with a different payload; servers publish key expiry policy.\n[2] Payments provider docs: keys retained 24h; same key + same body returns the original response.\n[3] Engineering blog: 'retry storms after deploys: clients retried with new keys, creating duplicates'."
+        },
+        "toolMs": 760,
+        "output": "**§3 is directionally right but underspecified in three places.**\n\n1. **Concurrent duplicates.** The RFC doesn't say what happens when two requests with the same key arrive in flight. Current practice returns `409 Conflict` for the second one, and the RFC should adopt that explicitly.\n2. **Key reuse with a different body.** It's unspecified. Return `422` and log it, because this is almost always a client bug.\n3. **Replay response.** A same key + same body should return the *original* response (status and body), not a fresh `201`. Without this, retries still look like new orders to clients that check status codes.\n\n24h retention matches common practice. But the RFC should **publish the expiry in a response header or the docs**, so clients know when a retry stops being safe.\n\nRisk if left as-is: retry storms during the cutover create duplicate orders, which is exactly the failure idempotency was meant to prevent.",
+        "usage": { "inputTokens": 1488, "outputTokens": 241 }
+      },
+      {
+        "id": "rfc-3",
+        "title": "Review v2 traffic and client inventory",
+        "tool": "read_page",
+        "rationale": "Breaking-change risk is only meaningful weighted by who actually calls which endpoint.",
+        "toolCall": {
+          "query": "grafana.internal.example/d/orders-v2-clients",
+          "result": "Orders v2, 30d: 41 distinct OAuth clients. Top 5 = 88% of traffic. 12 clients use limit>100 (largest: finance-export, limit=500, nightly). 7 clients last deployed >180 days ago. 3 clients send POST /orders with client-side retry and no dedupe. 2 partner integrations (external) parse amount as float."
+        },
+        "toolMs": 1190,
+        "output": "**The 41 v2 clients fall into three risk tiers.**\n\n- **High (must migrate with hands-on help): 5 clients.**\n  - 2 external partners parse `amount` as a float. §5 will mis-price their orders by 100×.\n  - 3 clients retry `POST /orders` with no dedupe. Today they create duplicates on timeouts, and v3 fixes this only if they adopt keys.\n- **Medium (code change, low ambiguity): 12 clients** using `limit > 100`. `finance-export` pulls 500/page nightly and needs a cursor loop, so expect 5× the requests.\n- **Stale (owners may be gone): 7 clients** with no deploy in 180+ days. Nobody will migrate these on a 60-day read-only clock unless someone is assigned.\n\nThe top 5 clients carry 88% of traffic, so a migration that covers them early removes most of the volume risk. The **tail** (stale and external) is where the T+120d removal date will actually hurt.",
+        "usage": { "inputTokens": 1730, "outputTokens": 246 }
+      },
+      {
+        "id": "rfc-4",
+        "title": "Audit breaking changes against the client inventory",
+        "tool": "synthesize",
+        "rationale": "Cross RFC changes with real clients to find which combinations are unsafe.",
+        "toolCall": null,
+        "toolMs": 0,
+        "output": "**Cross-check: change × affected clients × failure mode**\n\n| Change | Clients hit | Failure mode | Detectable? |\n|---|---|---|---|\n| §5 minor units | 2 external + unknown internal | Orders mis-priced 100× | **No**: valid JSON, wrong value |\n| §4 scope split | 41 (all) | 403 on create/cancel | Yes: loud |\n| §2 page cap | 12 | Truncated exports | Partly: silent if clients don't follow cursors |\n| §3 required key | 3 risky + all creators | 400 until adopted | Yes: loud |\n\nLoud failures (§3, §4) are cheap: clients break visibly and fix fast. The two **silent** ones are where the audit should focus:\n- **§5** needs a transition shape. Ship `amount_minor` + `currency` *alongside* the legacy `amount` in v3 for one window, and remove the float only after the external partners confirm.\n- **§2** needs a response header (`X-Truncated` or `next_cursor` that's always present) so a client that stops at page 1 is detectable in logs.",
+        "usage": { "inputTokens": 2340, "outputTokens": 251 }
+      },
+      {
+        "id": "rfc-5",
+        "title": "Research deprecation and sunset signaling",
+        "tool": "web_search",
+        "rationale": "§6's timeline should be machine-readable so stale clients surface before removal.",
+        "toolCall": {
+          "query": "Sunset HTTP header RFC 8594 Deprecation header field",
+          "result": "[1] RFC 8594, 'The Sunset HTTP Header Field': indicates a resource is expected to become unresponsive at a specific point in time.\n[2] IETF 'Deprecation' HTTP response header field: signals deprecation date; pairs with Link rel=\"deprecation\" to point at migration docs.\n[3] API style guide: 'emit both headers from day 0 of the deprecation window; alert on clients still calling after T-30d'."
+        },
+        "toolMs": 820,
+        "output": "**§6 should be announced in-band, not just in a changelog.**\n\nAdd to every v2 response from day 0:\n- `Deprecation: <date>`, which marks v2 as deprecated now.\n- `Sunset: <T+120d>` (RFC 8594), the removal date in a standard, machine-readable form.\n- `Link: <https://docs…/v3-migration>; rel=\"deprecation\"`, which points straight at the guide.\n\nThe headers are cheap to add, and they make the **stale tier visible**: any client still receiving `Sunset` at T-30d can be listed by OAuth client id from gateway logs and escalated to its owning team.\n\nI'd also add a **brownout schedule** before T+120d: scheduled 15-minute v2 outages at T+90d and T+105d. Owners who ignore emails don't ignore pages.",
+        "usage": { "inputTokens": 1610, "outputTokens": 214 }
+      },
+      {
+        "id": "rfc-6",
+        "title": "Write the risk register and rollout gates",
+        "tool": "synthesize",
+        "rationale": "Convert findings into gates the RFC owner can accept or reject line by line.",
+        "toolCall": null,
+        "toolMs": 0,
+        "output": "**Risk register**\n\n| # | Risk | Sev | Mitigation | Owner |\n|---|---|---|---|---|\n| R1 | External partners mis-price (§5) | **Critical** | Dual-field window; partner sign-off gate | Partner eng |\n| R2 | Webhook amounts undefined (§7) | **High** | Version webhooks before v3 GA | Orders team |\n| R3 | Duplicate orders on cutover retries (§3) | High | 409/422/replay semantics in RFC | Orders team |\n| R4 | Stale clients hit removal (§6) | Medium | Sunset headers + brownouts | Platform |\n| R5 | Silent truncation (§2) | Medium | Always-present `next_cursor` | Orders team |\n\n**Rollout gates**\n1. **G1 (before v3 beta):** §3 and §7 rewritten, and R2/R3 closed in the RFC text.\n2. **G2 (before v2 read-only):** top 5 clients plus both external partners on v3 in production.\n3. **G3 (before v2 removal):** zero calls from stale-tier clients for 14 consecutive days.",
+        "usage": { "inputTokens": 2615, "outputTokens": 268 }
+      }
+    ]
+  },
+  "synthesis": {
+    "output": "# RFC-0142 audit: Orders API v2 → v3\n\n**Verdict: approve with changes.** The direction is sound: cursors, idempotency, least-privilege scopes and integer money are all correct moves. But the RFC ships two **silent** failure modes and leaves one dependency (webhooks) undefined. Both must close before beta.\n\n## Findings by severity\n\n### Critical\n- **§5 integer minor units will mis-price orders 100× for clients that keep parsing floats.** Two external partners do today. Nothing crashes; the values are just wrong.\n  - *Change:* ship `amount_minor` + `currency` alongside legacy `amount` for one deprecation window. Remove `amount` only after partner sign-off.\n\n### High\n- **§7 webhook versioning is \"TBD\", but webhooks carry `amount` too.** §5 isn't done until webhooks are versioned.\n- **§3 idempotency is underspecified.** Specify `409` for concurrent duplicates, `422` for key reuse with a different body, and a replay of the original response for exact retries. Publish the 24h expiry.\n\n### Medium\n- **§2 page cap (500 → 100) truncates silently** for the 12 clients with `limit > 100`. Always return `next_cursor`, and log clients that never follow it.\n- **§6 timeline has no in-band signal.** Emit `Deprecation`, `Sunset` (RFC 8594) and a `Link rel=\"deprecation\"` from day 0, and schedule brownouts at T+90d and T+105d.\n\n### Low\n- **§4 scope split** fails loudly with 403s. Just give clients a token-refresh migration note.\n\n## Client impact\n| Tier | Clients | Plan |\n|---|---|---|\n| High | 5 (2 external, 3 retry-without-dedupe) | Assigned migration engineer each |\n| Medium | 12 (`limit > 100`) | Self-serve guide + cursor snippet |\n| Stale | 7 (no deploy 180d+) | Owner lookup now; brownouts surface the rest |\n| Low | 17 | Standard comms |\n\n## Gates\n1. **G1, before v3 beta:** §3 and §7 rewritten in the RFC.\n2. **G2, before v2 read-only (T+60d):** top 5 clients plus both external partners on v3 in production.\n3. **G3, before v2 removal (T+120d):** zero stale-tier calls for 14 days.\n\n## Requested edits to the RFC\n1. Add a §5.1 \"Transition shape\" with dual fields.\n2. Replace §7 \"TBD\" with a webhook versioning decision.\n3. Add a §3.2 \"Conflict & replay semantics\".\n4. Add a §6.1 \"Deprecation signaling & brownouts\".",
+    "usage": { "inputTokens": 3480, "outputTokens": 655 }
+  }
+}

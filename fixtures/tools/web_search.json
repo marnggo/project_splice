@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "keywords": ["competitor", "competitive", "landscape", "market share", "alternatives"],
+      "result": "[1] Category report, 2026: top 3 vendors hold ~65% share; growth slowing to mid-single digits as the category matures.\n[2] Analyst note: differentiation has shifted from feature breadth to a specific job-to-be-done and to time-to-value.\n[3] Review-site aggregate: the most cited complaint across leaders is onboarding time (avg 3–6 weeks) and opaque pricing."
+    },
+    {
+      "keywords": ["pricing", "price", "cost", "plans", "packaging"],
+      "result": "[1] SaaS pricing benchmark (n=1,200): usage-based or per-unit models grew 18% YoY; per-seat remains most common but is losing share in ops tooling.\n[2] Buyer survey: 54% abandon evaluation when pricing is not public.\n[3] Pricing teardown: three-tier good/better/best with a custom enterprise tier converts best for mid-market."
+    },
+    {
+      "keywords": ["churn", "cancel", "complaints", "reviews", "retention"],
+      "result": "[1] Customer survey: top churn drivers are 'didn't deliver the promised outcome' (36%), price (29%), poor support (18%).\n[2] Community thread: users praise speed of setup but complain about reporting gaps.\n[3] Retention study: customers who reach first value within 7 days retain at 2.1× the rate of those who take 30+ days."
+    },
+    {
+      "keywords": ["launch", "go-to-market", "gtm", "checklist", "channels"],
+      "result": "[1] Launch playbook: Tier-1 launches typically take 8–12 weeks of prep; pricing and positioning must be locked first.\n[2] B2B launch survey: 5+ referenceable customers at launch correlates with 2.3× first-month pipeline.\n[3] Channel study: peer recommendations and partner marketplaces outperform paid social for B2B discovery."
+    },
+    {
+      "keywords": ["api", "migration", "deprecation", "breaking", "versioning", "rfc"],
+      "result": "[1] RFC 8594 defines the Sunset HTTP header for signaling planned removal of a resource.\n[2] API style guide: emit Deprecation and Sunset headers from day 0 of a deprecation window; schedule brownouts before removal.\n[3] Postmortem roundup: silent type changes (e.g. units or currency) cause more incidents than loud auth or schema failures."
+    },
+    {
+      "keywords": ["security", "compliance", "soc", "gdpr", "privacy"],
+      "result": "[1] Buyer checklist: SOC 2 Type II report requested in 78% of mid-market security reviews.\n[2] Privacy guidance: data minimization and a published sub-processor list shorten procurement by ~2 weeks.\n[3] Survey: security review is the #1 cause of late-stage deal slippage in B2B SaaS."
+    }
+  ],
+  "fallback": "[1] Industry overview, 2026: the space is crowded at the top and fragmented in the long tail; buyers increasingly choose on a single sharp outcome rather than feature lists.\n[2] Practitioner blog: the teams that win publish concrete, measurable claims and back them with customer evidence.\n[3] Survey (n≈800): decision-makers rank proof (case studies, benchmarks) above price and brand when shortlisting.\n\nNote: these are simulated search results for a demo environment."
+}
