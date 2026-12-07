@@ -4,23 +4,11 @@
 
 Agents deserve better than a spinner.
 
-Splice lays an AI agent's plan out as a timeline. Pause mid-run, open any step, rewrite the words, and watch only downstream work go stale. Finished steps before the edit stay put. Later steps run again.
+Splice lays an AI agent's plan out as an interactive timeline. You can pause mid-run, open any step, and rewrite the prompt—causing only the downstream work to go stale. Everything completed before your edit stays intact, while the steps that follow automatically prepare to run again.
 
-## Why
+Most agent interfaces give you a loading spinner followed by a wall of text. If step two of six goes sideways, your only real option is to start over from scratch. Splice treats an agent's plan like clay you can reshape rather than a final verdict.
 
-Most agent screens show a spinner, then a wall of text. Step two of six goes sideways, and the only move left is starting over. Splice treats a plan as clay instead of a verdict.
-
-## Feel
-
-A card turns into an editor right where the card sits. No modal, no lost place. Stale steps go dashed and dim, a quiet hint instead of a surprise bill. Re-running waits for Space.
-
-## Honesty
-
-Recorded runs say so. Editing a recording replays the recorded output, and the label says as much. Live mode hands the same run to Claude, with real web research behind each step.
-
-## Under the hood
-
-One store, one pure reducer. Epoch stamps on every event make pause race-free: a late chunk from a stopped run gets dropped on arrival. Drivers swap freely, and the interface cannot tell replay from live. Share links pack the run into the URL hash, so no server ever sees a run.
+The state is managed by a single store and one pure reducer. Every event carries an epoch stamp to make pausing completely race-free, ensuring any late-arriving chunks from a stopped run are safely dropped on arrival. Because execution drivers swap out cleanly, the interface doesn't have to care whether it's running a replay or a live session—and share links pack the entire run into the URL hash so your data never touches a server.
 
 Built with Next.js, TypeScript, Tailwind CSS, Framer Motion, the Vercel AI SDK, zod and LZ-string.
 
