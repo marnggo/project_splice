@@ -1,6 +1,6 @@
 import { Output, streamText } from 'ai';
 import { z } from 'zod';
-import { claimRun, guard, liveAvailable, model, providerOptions } from '@/lib/api';
+import { claimRun, guard, liveAvailable, model, promptsLeft, providerOptions } from '@/lib/api';
 import { ToolNameSchema } from '@/lib/run/types';
 
 const MAX_STEPS = 7;
@@ -32,9 +32,9 @@ Tools: web_search (search the web), read_page (read one specific page or documen
 Mix tools sensibly; end with one or two synthesize steps. Titles are imperative and specific to the goal, never generic.
 If steps are already fixed, return only the steps that should come after them.`;
 
-/** Lets the client check whether Live mode can run before switching to it. */
-export function GET() {
-  return Response.json({ live: liveAvailable() });
+/** Lets the client check whether Live mode can run, and how many live prompts this visitor has left. */
+export async function GET(req: Request) {
+  return Response.json({ live: liveAvailable(), promptsLeft: await promptsLeft(req) });
 }
 
 export async function POST(req: Request) {

@@ -21,6 +21,8 @@ export function useAgentRunner() {
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
   const liveOk = useRef<boolean | null>(null);
+  const [promptsLeft, setPromptsLeft] = useState<number | null>(null); // null until the server answers
+  const [outOfPrompts, setOutOfPrompts] = useState(false); // the latest live goal was sent with none left
 
   const now = () => Date.now();
   const d = store.dispatch;
@@ -30,6 +32,7 @@ export function useAgentRunner() {
   // Runner lives in an effect so StrictMode's mount→unmount→mount leaves exactly one alive.
   useEffect(() => {
     const runner = createRunner(store, drivers);
+    void checkLive();
     if (get().status === 'idle' && get().steps.length === 0) boot();
     return () => runner.dispose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -53,15 +56,20 @@ export function useAgentRunner() {
     if (fx) d({ type: 'START', mode: 'replay', goal: fx.goal, fixtureId, at: now() });
   }
 
-  /** Asks the server once whether it has a model key; Live is offered only if it does. */
-  async function canRunLive() {
-    if (liveOk.current === null) {
-      try {
-        liveOk.current = (await (await fetch('/api/plan')).json()).live === true;
-      } catch {
-        liveOk.current = false;
-      }
+  /** Asks the server whether it has a model key, and how many live prompts this visitor has left. */
+  async function checkLive() {
+    try {
+      const res = await (await fetch('/api/plan')).json();
+      liveOk.current = res.live === true;
+      if (typeof res.promptsLeft === 'number') setPromptsLeft(res.promptsLeft);
+    } catch {
+      liveOk.current = false;
     }
+  }
+
+  /** Live is offered only if the server has a model key. */
+  async function canRunLive() {
+    if (liveOk.current === null) await checkLive();
     if (!liveOk.current) notify('Live mode needs an ANTHROPIC_API_KEY on the server. Recorded runs still work.');
     return liveOk.current;
   }
@@ -121,7 +129,14 @@ export function useAgentRunner() {
     state,
     notice,
     startReplay,
-    startLive: (goal: string) => d({ type: 'START', mode: 'live', goal: goal.trim(), fixtureId: null, at: now() }),
+    promptsLeft,
+    outOfPrompts,
+    startLive: (goal: string) => {
+      // the server spends a prompt on every new goal, so count it down here rather than re-asking
+      setOutOfPrompts(promptsLeft === 0);
+      setPromptsLeft((n) => (n === null ? n : Math.max(0, n - 1)));
+      d({ type: 'START', mode: 'live', goal: goal.trim(), fixtureId: null, at: now() });
+    },
     newGoal: () => d({ type: 'START', mode: 'live', goal: '', fixtureId: null, at: now() }),
     setMode,
     continueLive,

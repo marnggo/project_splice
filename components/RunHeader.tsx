@@ -160,7 +160,13 @@ function StatusRow({ runner }: { runner: AgentRunner }) {
           <span className="text-[14px] text-muted">Re-run picks up from {first}.</span>
         </p>
       )}
-      {silentError && <p className="text-[14px] text-red-text">The run stopped before planning finished. Press Space to retry.</p>}
+      {silentError && (
+        <p className="text-[14px] text-red-text">
+          {s.mode === 'live' && runner.outOfPrompts
+            ? 'You’ve used up all of your prompts, but the recorded runs are still here for you to explore as much as you like.'
+            : 'The run stopped before planning finished. Press Space to retry.'}
+        </p>
+      )}
       {canContinueLive && (
         <button onClick={runner.continueLive} title="Run every step that isn’t done yet with the real model" className={outline}>
           <span aria-hidden className="size-1.5 rounded-full bg-red" />

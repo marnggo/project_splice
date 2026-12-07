@@ -20,6 +20,10 @@ export function rateLimit(key: string, limit = 60, windowMs = 10 * 60_000, now =
   return { ok: true, remaining: limit - recent.length };
 }
 
+/** Hits in the window for `key`, without recording one. */
+export const hitCount = (key: string, windowMs: number, now = Date.now()) =>
+  (hits.get(key) ?? []).filter((t) => now - t < windowMs).length;
+
 /** First hop of x-forwarded-for. Spoofable unless a trusted proxy (e.g. Vercel) sets it. */
 export const clientKey = (req: Request) =>
   req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'local';

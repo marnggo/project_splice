@@ -10,6 +10,7 @@ import { Timeline } from '@/components/Timeline';
 import { Toast } from '@/components/Toast';
 import { useAgentRunner } from '@/hooks/useAgentRunner';
 import { useHotkeys, useModGlyph } from '@/hooks/useHotkeys';
+import { cn } from '@/lib/cn';
 import { SITE } from '@/lib/site';
 
 /** Who made this, for anyone who lands here from a shared link. */
@@ -37,14 +38,26 @@ function Credits() {
 }
 
 /** Public demo notice: the dot-matrix "1" reads like the run clock, counting the visitor's one live prompt. */
-function WipNotice() {
+function WipNotice({ left }: { left: number | null }) {
   return (
     <aside className="mx-auto w-full max-w-[80rem] px-4 pt-4 lg:px-8">
       <div className="flex items-center gap-5 rounded-[20px] bg-face py-3 pl-5 pr-6 text-face-fg">
-        <span aria-hidden className="font-dot text-[44px] font-black leading-none text-[var(--face-red)]">1</span>
+        <span
+          aria-hidden
+          className={cn(
+            'min-w-[1ch] font-dot text-[44px] font-black leading-none tabular-nums',
+            left === 0 ? 'text-face-muted' : 'text-[var(--face-red)]',
+          )}
+        >
+          {left ?? ''}
+        </span>
         <p className="max-w-[68ch] text-[14px] leading-snug">
-          <span className="font-medium">Splice is a work in progress.</span>{' '}
-          <span className="text-face-muted">You get one live prompt to test it out, so make it a good one. Recorded runs are unlimited.</span>
+          <span className="font-medium">Splice is still a work in progress,</span>{' '}
+          <span className="text-face-muted">
+            {left === 0
+              ? 'and you’ve already used the live prompt that each visitor gets, but the recorded runs are still here for you to explore as much as you like.'
+              : 'so each visitor gets one live prompt to test out its features, and the recorded runs are there to explore as much as you like.'}
+          </span>
         </p>
       </div>
     </aside>
@@ -128,7 +141,7 @@ export function RunViewer() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <WipNotice />
+      <WipNotice left={runner.promptsLeft} />
       <Credits />
       <Hud runner={runner} onPalette={() => setPalette(true)} />
       <div className="mx-auto grid w-full max-w-[80rem] grid-cols-[minmax(0,1fr)] px-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-x-16 lg:px-8">

@@ -1,7 +1,7 @@
 import { anthropic } from '@ai-sdk/anthropic';
 import type { z } from 'zod';
 import { MODEL_ID } from '@/lib/llm';
-import { clientKey, rateLimit } from '@/lib/rate-limit';
+import { clientKey, hitCount, rateLimit } from '@/lib/rate-limit';
 
 // Shared plumbing for /api/plan and /api/step (architecture.md §7). Server-only: import from route handlers.
 
@@ -63,20 +63,29 @@ export const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, 
 const KV_URL = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
 const KV_TOKEN = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
 
+/** One Redis command over the KV REST API; undefined when KV isn't configured or is down. */
+async function kv(command: string[]): Promise<unknown> {
+  if (!KV_URL || !KV_TOKEN) return undefined;
+  try {
+    const res = await fetch(KV_URL, { method: 'POST', headers: { Authorization: `Bearer ${KV_TOKEN}` }, body: JSON.stringify(command) });
+    if (res.ok) return (await res.json()).result;
+  } catch {}
+  return undefined; // KV down: fall back to memory rather than blocking every visitor
+}
+
 async function runsUsed(key: string): Promise<number> {
-  if (KV_URL && KV_TOKEN) {
-    try {
-      const res = await fetch(KV_URL, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${KV_TOKEN}` },
-        body: JSON.stringify(['INCR', key]),
-      });
-      if (res.ok) return Number((await res.json()).result);
-    } catch {}
-    // KV down: fall through to memory rather than blocking every visitor
-  }
+  const n = await kv(['INCR', key]);
+  if (n !== undefined) return Number(n);
   const r = rateLimit(key, RUNS_PER_IP, Infinity);
   return r.ok ? RUNS_PER_IP - r.remaining : RUNS_PER_IP + 1;
+}
+
+/** How many live prompts this visitor still has, without spending one. */
+export async function promptsLeft(req: Request): Promise<number> {
+  const key = `run:${clientKey(req)}`;
+  const n = await kv(['GET', key]);
+  const used = n === undefined ? hitCount(key, Infinity) : Number(n ?? 0); // a missing key is null: none used
+  return Math.max(0, RUNS_PER_IP - used);
 }
 
 /** A new goal (not a re-plan after an edit) uses one of the visitor's live prompts. */
@@ -85,6 +94,6 @@ export async function claimRun(req: Request): Promise<Response | null> {
   return error(
     429,
     'run_limit',
-    `You've used your ${RUNS_PER_IP === 1 ? 'one live prompt' : `${RUNS_PER_IP} live prompts`}. Splice is a work in progress, so each visitor gets ${RUNS_PER_IP === 1 ? 'one' : RUNS_PER_IP}. The recorded runs are still yours to explore.`,
+    "You've used up all of your prompts, but the recorded runs are still here for you to explore as much as you like.",
   );
 }
