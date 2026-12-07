@@ -36,6 +36,21 @@ function Credits() {
   );
 }
 
+/** Public demo notice: the dot-matrix "1" reads like the run clock, counting the visitor's one live prompt. */
+function WipNotice() {
+  return (
+    <aside className="mx-auto w-full max-w-[80rem] px-4 pt-4 lg:px-8">
+      <div className="flex items-center gap-5 rounded-[20px] bg-face py-3 pl-5 pr-6 text-face-fg">
+        <span aria-hidden className="font-dot text-[44px] font-black leading-none text-[var(--face-red)]">1</span>
+        <p className="max-w-[68ch] text-[14px] leading-snug">
+          <span className="font-medium">Splice is a work in progress.</span>{' '}
+          <span className="text-face-muted">You get one live prompt to test it out, so make it a good one. Recorded runs are unlimited.</span>
+        </p>
+      </div>
+    </aside>
+  );
+}
+
 export function RunViewer() {
   const runner = useAgentRunner();
   const { state } = runner;
@@ -113,6 +128,7 @@ export function RunViewer() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <WipNotice />
       <Credits />
       <Hud runner={runner} onPalette={() => setPalette(true)} />
       <div className="mx-auto grid w-full max-w-[80rem] grid-cols-[minmax(0,1fr)] px-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-x-16 lg:px-8">

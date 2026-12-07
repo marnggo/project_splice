@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   if ('response' in g) return g.response;
   const { goal, fixedSteps } = g.body;
   if (fixedSteps.length === 0) {
-    const limited = claimRun(req);
+    const limited = await claimRun(req);
     if (limited) return limited;
   }
 

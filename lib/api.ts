@@ -12,8 +12,8 @@ export const providerOptions = { anthropic: { thinking: { type: 'disabled' as co
 
 export const liveAvailable = () => Boolean(process.env.ANTHROPIC_API_KEY);
 
-// Live spends the site owner's API credit, so each visitor (IP) gets a small daily allowance:
-// LIVE_RUNS_PER_IP new goals, and LIVE_CALLS_PER_IP model calls in all (a run is ~14: plan,
+// Live spends the site owner's API credit, so each visitor (IP) gets LIVE_RUNS_PER_IP new goals in
+// total (claimRun), and LIVE_CALLS_PER_IP model calls a day (a run is ~14: plan,
 // research and a write-up per step, synthesis; edits and "Continue live" draw on the same pool).
 const DAY_MS = 24 * 60 * 60_000;
 const RUNS_PER_IP = Number(process.env.LIVE_RUNS_PER_IP ?? 1);
@@ -57,14 +57,34 @@ export async function guard<T>(req: Request, schema: z.ZodType<T>): Promise<{ bo
 
 export const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max)}…` : s);
 
-/** A new goal (not a re-plan after an edit) uses one of the visitor's daily live runs. */
-export function claimRun(req: Request): Response | null {
-  const r = rateLimit(`run:${clientKey(req)}`, RUNS_PER_IP, DAY_MS);
-  if (r.ok) return null;
+// Splice is a work in progress: each visitor (IP) gets LIVE_RUNS_PER_IP new goals ever, not per day.
+// With Vercel KV / Upstash env vars the count is durable and shared across instances; without them it
+// falls back to per-process memory, which resets on cold starts (see rate-limit.ts).
+const KV_URL = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
+const KV_TOKEN = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+
+async function runsUsed(key: string): Promise<number> {
+  if (KV_URL && KV_TOKEN) {
+    try {
+      const res = await fetch(KV_URL, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${KV_TOKEN}` },
+        body: JSON.stringify(['INCR', key]),
+      });
+      if (res.ok) return Number((await res.json()).result);
+    } catch {}
+    // KV down: fall through to memory rather than blocking every visitor
+  }
+  const r = rateLimit(key, RUNS_PER_IP, Infinity);
+  return r.ok ? RUNS_PER_IP - r.remaining : RUNS_PER_IP + 1;
+}
+
+/** A new goal (not a re-plan after an edit) uses one of the visitor's live prompts. */
+export async function claimRun(req: Request): Promise<Response | null> {
+  if ((await runsUsed(`run:${clientKey(req)}`)) <= RUNS_PER_IP) return null;
   return error(
     429,
     'run_limit',
-    `You've used this demo's ${RUNS_PER_IP === 1 ? 'one live run' : `${RUNS_PER_IP} live runs`} for today. Try again in about ${hours(r.retryAfterSec)}h, or keep exploring the recorded runs.`,
-    { 'Retry-After': String(r.retryAfterSec) },
+    `You've used your ${RUNS_PER_IP === 1 ? 'one live prompt' : `${RUNS_PER_IP} live prompts`}. Splice is a work in progress, so each visitor gets ${RUNS_PER_IP === 1 ? 'one' : RUNS_PER_IP}. The recorded runs are still yours to explore.`,
   );
 }
